@@ -1,0 +1,103 @@
+import Product from '../model/ProductSchema.js'
+
+// GET: Dhamaan alaabta leh Pagination & Search
+export const getPageProducts =  async (req, res) => {
+    try {
+        const { search = "" } = req.query;
+        const page = parseInt(req.query.page) || 1;
+        const limit = req.query.limit || 10;
+        const skip = (page - 1) * limit;
+        const query = { name: { $regex: search, $options: 'i' } };
+        
+        const data = await Product.find(query)
+            .skip(skip)
+            .limit(limit)
+            .sort({ createdAt: -1 });
+
+        const total = await Product.countDocuments(query);
+        const length = data.length;
+
+        res.json({ data, length, total, pages: Math.ceil(total / limit) });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+}
+
+
+export const stats = async (req, res) => {
+    try {
+        const stats = await Product.aggregate([
+            {
+                $group: {
+                    _id: null,
+                    totalValuation: { $sum: { $multiply: ["$price", "$stock"] } },
+                    totalProducts: { $sum: 1 },
+                    avgPrice: { $avg: "$price" },
+                    outOfStock: { $sum: { $cond: [{ $lte: ["$stock", 0] }, 1, 0] } }
+                }
+            }
+        ]);
+
+        const result = stats[0] || { totalValuation: 0, totalProducts: 0, avgPrice: 0, outOfStock: 0 };
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+
+
+export const getallproducts = async(req,res)=>{
+    try {
+        const data = await Product.find({})
+        res.json(data)
+    } catch (error) {
+        res.send(error)
+    }
+}
+
+// POST: Create Product
+export const createProduct = async (req, res) => {
+    try {
+        const img = req.file ? `http://localhost:4000/uploads/${req.file.filename}` : "";
+        const product = new Product({ 
+            ...req.body, 
+            image: img 
+        });
+        await product.save();
+        res.status(201).json(product);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
+    }
+};
+
+// DELETE: Tirtir alaabta
+export const deleteProduct = async (req, res) => {
+    try {
+        await Product.findByIdAndDelete(req.params.id);
+        res.status(200).json({ message: "Product Deleted Successfully" });
+    } catch (error) {
+        res.status(404).json({ message: "Product not found" });
+    }
+};
+
+// PUT: Cusboonaysii alaabta (Update)
+export const updateProduct =  async (req, res) => {
+    try {
+        const { id } = req.params;
+        let updateData = { ...req.body };
+
+        // Haddii sawir cusub la soo geliyo, update garee URL-ka
+        if (req.file) {
+            updateData.image = `http://localhost:4000/uploads/${req.file.filename}`;
+        }
+
+        const updatedProduct = await Product.findByIdAndUpdate(id, updateData, { new: true });
+        
+        if (!updatedProduct) return res.status(404).json({ message: "Alaabta lama helin" });
+        res.json(updatedProduct);
+        res.send("product updated susccess")
+    } catch (error) {
+        res.status(400).json({ message: error.message });
+    }
+};

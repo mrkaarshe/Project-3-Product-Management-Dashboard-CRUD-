@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen p-6 md:p-10 space-y-10 animate-in fade-in duration-700">
+  <div class="min-h-screen space-y-10 animate-in fade-in duration-700">
     
     <header class="space-y-2">
       <div class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-500">
@@ -60,91 +60,84 @@
             </div>
             <div>
               <h2 class="text-lg font-black tracking-tight">Public Profile</h2>
-              <p class="text-xs text-zinc-500 font-medium">Update your personal details and avatar.</p>
+              <p class="text-xs text-zinc-500 font-medium">Update your personal details and account role.</p>
             </div>
           </div>
 
-          <div class="space-y-6">
-            <form class="space-y-4" action="" @submit.prevent="handleSave">
+          <form @submit.prevent="handleSave" class="space-y-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div class="space-y-2">
                 <label class="text-[10px] font-black uppercase tracking-widest text-zinc-400">Full Name</label>
-                <input required type="text" v-model="form.name" class="w-full h-12 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-transparent text-sm focus:border-indigo-500 outline-none transition-all" />
+                <input required v-model="form.name" type="text" class="w-full h-12 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-transparent text-sm focus:border-indigo-500 outline-none transition-all" />
               </div>
               <div class="space-y-2">
                 <label class="text-[10px] font-black uppercase tracking-widest text-zinc-400">Email Address</label>
-                <input required type="email" v-model="form.email" class="w-full h-12 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-transparent text-sm focus:border-indigo-500 outline-none transition-all" />
+                <input required v-model="form.email" type="email" class="w-full h-12 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-transparent text-sm focus:border-indigo-500 outline-none transition-all" />
               </div>
-                  <div class="space-y-2">
-                <label class="text-[10px] font-black uppercase tracking-widest text-zinc-400">Role</label>
-                <input required type="text" v-model="form.role" class="w-full h-12 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-transparent text-sm focus:border-indigo-500 outline-none transition-all" />
+              <div class="space-y-2 md:col-span-2">
+                <label class="text-[10px] font-black uppercase tracking-widest text-zinc-400">Professional Role</label>
+                <input required v-model="form.role" type="text" class="w-full h-12 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-transparent text-sm focus:border-indigo-500 outline-none transition-all" />
               </div>
             </div>
-             <button type="submit" class="bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 px-8 py-3 rounded-xl font-bold text-sm hover:opacity-90 transition-all shadow-lg shadow-zinc-950/10">
-              Save Changes
+            
+            <button type="submit" :disabled="store.loading" class="bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 px-8 py-3 rounded-xl font-bold text-sm hover:opacity-90 transition-all shadow-lg disabled:opacity-50">
+              {{ store.loading ? 'Saving...' : 'Save Changes' }}
             </button>
-            </form>
-           
-          </div>
-        
+          </form>
         </section>
       </div>
 
-
-      <!-- add sign out option -->
-        <div class="space-y-8">
-            <section class="bg-white/50 dark:bg-zinc-900/50 backdrop-blur-xl border border-zinc-200/50 dark:border-zinc-800/50 rounded-3xl p-8 shadow-sm">
-            <div class="flex items-center gap-4 mb-8">
-              <div class="p-3 bg-red-50 dark:bg-red-500/10 rounded-2xl text-red-600">
-                <ShieldCheck :size="22" />
-              </div>
-              <div>
-                <h2 class="text-lg font-black tracking-tight">Sign Out</h2>
-                <p class="text-xs text-zinc-500 font-medium">End your session and log out of your account.</p>
-              </div>
+      <div class="space-y-8">
+        <section class="bg-white/50 dark:bg-zinc-900/50 backdrop-blur-xl border border-zinc-200/50 dark:border-zinc-800/50 rounded-3xl p-8 shadow-sm">
+          <div class="flex items-center gap-4 mb-8">
+            <div class="p-3 bg-rose-50 dark:bg-rose-500/10 rounded-2xl text-rose-600">
+              <LogOut :size="22" />
             </div>
-            <button @click="handleLogout" class="w-full flex items-center justify-center gap-3 px-4 py-3 text-red-500 hover:bg-red-50/50 dark:hover:bg-red-500/10 rounded-xl transition-colors text-sm font-semibold">
-              <ShieldCheck :size="19" />
-              Logout
-            </button>
-          </section>
-
+            <div>
+              <h2 class="text-lg font-black tracking-tight text-rose-600">Session</h2>
+              <p class="text-xs text-zinc-500 font-medium">Logout from your current session.</p>
+            </div>
           </div>
+          <button @click="handleLogout" class="w-full flex items-center justify-center gap-3 px-4 py-3 bg-rose-50 dark:bg-rose-500/10 text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-500/20 rounded-xl transition-all text-sm font-bold">
+            Logout Account
+          </button>
+        </section>
+      </div>
 
     </div>
   </div>
 </template>
 
 <script setup>
-import { reactive, onMounted, nextTick } from 'vue'
-import { Palette, Sun, Moon, Monitor, Settings, User, ShieldCheck } from 'lucide-vue-next'
+import { Palette, Sun, Moon, Monitor, Settings, User, LogOut } from 'lucide-vue-next'
 import { useProfileStore } from '@/stores/profile'
-import { useToast } from '@/composables/useToast'
-const colorMode = useColorMode()
 
 const store = useProfileStore()
-const { showToast } = useToast()
+const colorMode = useColorMode()
 
-// Xogta form-ka ka soo qaad Store-ka
+onMounted(() => {
+  store.loadProfile()
+})
+
 const form = reactive({
   name: store.user.name,
   email: store.user.email,
   role: store.user.role
 })
 
-const handleSave = () => {
-  store.updateProfile({
-    name: form.name,
-    email: form.email,
-    role: form.role
-  })
-  
-  showToast('Profile updated in real-time!', 'success')
+watch(() => store.user, (newUser) => {
+  form.name = newUser.name
+  form.email = newUser.email
+  form.role = newUser.role
+}, { deep: true })
+
+const handleSave = async () => {
+  await store.updateProfile({ ...form })
 }
 
 const handleLogout = () => {
   store.clearProfile()
-  showToast('You have been logged out.', 'success')
 }
+
 
 </script>

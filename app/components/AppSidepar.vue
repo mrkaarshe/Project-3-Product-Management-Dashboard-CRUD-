@@ -4,6 +4,13 @@ import {
   Menu, X, ChevronRight, LogOut 
 } from 'lucide-vue-next'
 
+import { useUserStore } from '@/stores/userStore'
+const userStore = useUserStore()
+
+const handleLogout = async () => {
+  await userStore.LogOutt()
+  navigateTo('/login')
+}
 // Isku xirka gobolka (state) ee Navbar-ka la wadaago
 const isOpen = useState('sidebar_toggle', () => false)
 
@@ -45,9 +52,9 @@ const toggleSidebar = () => {
           <ul class="space-y-1.5">
             <li>
               <NuxtLink 
-                to="/inventory" 
+                to="/" 
                 class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm transition-all group"
-                :class="$route.path === '/inventory' 
+                :class="$route.path === '/' 
                   ? 'bg-white dark:bg-zinc-900 shadow-sm border border-gray-100 dark:border-zinc-800 text-indigo-600 dark:text-indigo-400 font-bold' 
                   : 'text-gray-500 hover:bg-gray-50 dark:hover:bg-zinc-900 font-medium'"
               >
@@ -79,7 +86,7 @@ const toggleSidebar = () => {
       </nav>
 
       <div class="absolute bottom-6 w-full px-4">
-        <button class="w-full flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-red-50/50 dark:hover:bg-red-500/10 rounded-xl transition-colors text-sm font-semibold">
+        <button @click="handleLogout" class="w-full flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-red-50/50 dark:hover:bg-red-500/10 rounded-xl transition-colors text-sm font-semibold">
           <LogOut :size="19" />
           <span>Logout</span>
         </button>

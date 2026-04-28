@@ -26,7 +26,10 @@ export const useProductStore = defineStore('product', {
       this.isLoading = true
       this.currentPage = page
       try {
-        const res = await $fetch(`http://localhost:5000/api/products`, {
+        const res = await $fetch(`http://localhost:4000/api/products`, {
+          headers: {
+            Authorization: `Bearer ${useCookie('auth_token').value}`
+          },
           params: { page, search, category, limit: 10 }
         })
         this.items = res.data
@@ -40,7 +43,11 @@ export const useProductStore = defineStore('product', {
 
     async fetchGlobalStats() {
       try {
-        const res = await $fetch(`http://localhost:5000/api/products/stats-summary`)
+        const res = await $fetch(`http://localhost:4000/api/products/stats-summary`,{
+          headers:{
+            Authorization: `Bearer ${useCookie('auth_token').value}`
+          }
+        })
         this.summary = res
       } catch (err) {
         console.error("Stats Fetch Error:", err)
@@ -61,9 +68,12 @@ export const useProductStore = defineStore('product', {
     async addProduct(formData) {
       const { showToast } = useToast()
       try {
-        await $fetch('http://localhost:5000/api/products', { 
+        await $fetch('http://localhost:4000/api/products', { 
           method: 'POST', 
-          body: formData 
+          body: formData,
+          headers: {
+            Authorization: `Bearer ${useCookie('auth_token').value}`
+          }
         })
         await this.refreshDashboard()
         showToast('Product added successfully!', 'success')
@@ -78,9 +88,12 @@ export const useProductStore = defineStore('product', {
     async updateProduct(id, formData) {
       const { showToast } = useToast()
       try {
-        await $fetch(`http://localhost:5000/api/products/${id}`, { 
+        await $fetch(`http://localhost:4000/api/products/${id}`, { 
           method: 'PUT', 
-          body: formData 
+          body: formData,
+          headers: {
+            Authorization: `Bearer ${useCookie('auth_token').value}`
+          }
         })
         // Markaad wax update gareyso, waxaa dhici karta inuu Price ama Stock isbeddelo
         // Sidaa darteed, refreshDashboard ayaa u fiican si Stats-ku u noqoto mid dhab ah
@@ -97,8 +110,11 @@ export const useProductStore = defineStore('product', {
     async deleteProduct(id) {
       const { showToast } = useToast()
       try {
-        await $fetch(`http://localhost:5000/api/products/${id}`, { 
-          method: 'DELETE' 
+        await $fetch(`http://localhost:4000/api/products/${id}`, { 
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${useCookie('auth_token').value}`
+          }
         })
         await this.refreshDashboard()
         showToast('Product deleted successfully.', 'success')

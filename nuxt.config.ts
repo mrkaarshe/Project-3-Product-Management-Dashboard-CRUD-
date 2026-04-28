@@ -6,5 +6,13 @@ export default defineNuxtConfig({
   colorMode: {
     classSuffix: ''
   },
+  nitro: {
+    devProxy: {
+      '/api': {
+        target: 'http://localhost:4000/api',
+        changeOrigin: true,
+      },
+    },
+  },
 
 })
