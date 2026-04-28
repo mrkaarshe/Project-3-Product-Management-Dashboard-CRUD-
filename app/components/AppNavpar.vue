@@ -4,26 +4,17 @@ import { useProfileStore } from '@/stores/profile'
 
 const store = useProfileStore()
 
-onMounted(() => {
-  store.loadProfile()
-})
+// Function loogu talagalay in magaca looga soo saaro xarfaha hore (Hadii sawir jirin)
+const getInitials = (name) => {
+  if (!name) return '??'
+  return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+}
 
 const isSidebarOpen = useState('sidebar_toggle', () => false)
 
 const toggleSidebar = () => {
   isSidebarOpen.value = !isSidebarOpen.value;
 };
-
-const getInitials = (name) => {
-  if (!name) return ''
-  return name
-    .split(' ')
-    .filter(word => word.length > 0)
-    .map(word => word[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2)
-}
 </script>
 
 <template>
@@ -67,24 +58,34 @@ const getInitials = (name) => {
         <SettingsIcon :size="18" />
       </NuxtLink>
 
-      <div class="flex items-center gap-3 pl-2 cursor-pointer group relative">
+      <NuxtLink to="/settings" class="flex items-center gap-3 pl-2 cursor-pointer group relative">
         <div class="text-right hidden sm:block">
-          <p class="text-sm font-bold text-zinc-900 dark:text-zinc-100 leading-tight group-hover:text-indigo-600 transition-colors">
-            {{ store.user.name || 'Loading...' }}
+          <p class="text-xs font-bold text-zinc-900 dark:text-zinc-100 leading-tight group-hover:text-indigo-600 transition-colors">
+            {{ store.user?.name || 'Guest User' }}
           </p>
-          <p class="text-[10px] uppercase tracking-tighter font-black text-zinc-400 dark:text-zinc-500">
-            {{ store.user.role || 'Accessing' }}
+          <p class="text-[9px] uppercase tracking-widest font-black text-indigo-500 dark:text-indigo-400">
+            {{ store.user?.role || 'Member' }}
           </p>
         </div>
 
         <div class="relative">
-          <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white text-xs font-bold shadow-lg shadow-indigo-500/20 ring-2 ring-offset-2 ring-transparent group-hover:ring-indigo-500/50 transition-all duration-300">
-            <span v-if="store.user.name">{{ getInitials(store.user.name) }}</span>
-            <User v-else :size="18" />
+          <div class="w-10 h-10 rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center shadow-lg shadow-indigo-500/10 ring-2 ring-offset-2 ring-transparent group-hover:ring-indigo-500/50 transition-all duration-300">
+            <img 
+              v-if="store.user?.avatar" 
+              :src="store.user.avatar" 
+              class="w-full h-full object-cover"
+            />
+            <img 
+              v-else-if="store.user?.name"
+              :src="`https://api.dicebear.com/7.x/avataaars/svg?seed=${store.user.name}`" 
+              class="w-full h-full object-cover bg-indigo-50 dark:bg-indigo-900/20"
+            />
+            <User v-else :size="18" class="text-zinc-400" />
           </div>
+          
           <div class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 border-[3px] border-white dark:border-zinc-950 rounded-full"></div>
         </div>
-      </div>
+      </NuxtLink>
     </div>
   </nav>
 </template>

@@ -3,38 +3,30 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
 export const loginUser = async (req, res) => {
-    const { email, password } = req.body;
     try {
+        const { email, password } = req.body;
         const user = await User.findOne({ email });
-        if (!user) return res.status(401).json({ message: "Invalid email or password" });
 
-        const isMatch = await bcrypt.compare(password, user.password);
-        if (!isMatch) return res.status(401).json({ message: "Invalid email or password" });
-
-        const token = jwt.sign(
-            { id: user._id, role: user.role },
-            process.env.JWT_SECRET,
-            { expiresIn: '7d' }
-        );
-
-        res.cookie('token', token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict',
-            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 Days in milliseconds
-        });
-
-        res.json({
-            success: true,
-            user: {
-                id: user._id,
-                name: user.username || user.name,
-                email: user.email,
-                role: user.role
-            }
-        });
+        if (user && (await bcrypt.compare(password, user.password))) {
+            const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "7d" });
+            res.status(200).json({
+                success: true,
+                auth_token: {
+                    token: token
+                },
+                user: {
+                    id: user._id,
+                    name: user.username || user.name,
+                    email: user.email,
+                    role: user.role,
+                    avatar: user.avatar || "" 
+                }
+            });
+        } else {
+            res.status(401).json({ success: false, message: "Invalid email or password" });
+        }
     } catch (error) {
-        res.status(500).json({ message: "Login server error" });
+        res.status(500).json({ success: false, message: error.message });
     }
 };
 
@@ -77,7 +69,27 @@ export const createDefaultAdmin = async () => {
     }
 };
 
-export const logoutUser = (req, res) => {
-    res.clearCookie('token');
-    res.json({ message: "Logged out successfully" });
+
+
+
+export const updateProfile = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { name } = req.body;
+    
+    let updateData = { name };
+    if (req.file) {
+      updateData.avatar = `http://localhost:4000/uploads/${req.file.filename}`;
+    }
+    const updatedUser = await User.findByIdAndUpdate(
+      userId, 
+      updateData, 
+      { new: true }
+    ).select("-password");
+
+    if (!updatedUser) return res.status(404).json({ message: "User not found" });
+    res.status(200).json(updatedUser);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 };

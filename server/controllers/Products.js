@@ -65,18 +65,52 @@ export const getallproducts = async(req,res)=>{
 // POST: Create Product
 export const createProduct = async (req, res) => {
     try {
+        const { name, stock, price, category, description } = req.body;
+
+        let existingProduct = await Product.findOne({ 
+            name: { $regex: new RegExp(`^${name}$`, 'i') } 
+        });
+
+        if (existingProduct) {
+            existingProduct.stock += Number(stock);
+            if (price) existingProduct.price = price;
+            
+            await existingProduct.save();
+            
+            return res.status(200).json({
+                success: true,
+                message: "Product exists. Stock updated successfully!",
+                data: existingProduct
+            });
+        }
+
+       
         const img = req.file ? `http://localhost:4000/uploads/${req.file.filename}` : "";
-        const product = new Product({ 
-            ...req.body, 
+        
+        const newProduct = new Product({ 
+            name,
+            price,
+            stock,
+            category,
+            description,
             image: img 
         });
-        await product.save();
-        res.status(201).json(product);
+
+        await newProduct.save();
+        
+        res.status(201).json({
+            success: true,
+            message: "New product created successfully!",
+            data: newProduct
+        });
+
     } catch (error) {
-        res.status(400).json({ message: error.message });
+        res.status(400).json({ 
+            success: false, 
+            message: error.message 
+        });
     }
 };
-
 // DELETE: Tirtir alaabta
 export const deleteProduct = async (req, res) => {
     try {

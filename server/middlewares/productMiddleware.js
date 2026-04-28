@@ -2,7 +2,7 @@ import jwt from "jsonwebtoken";
 import User from "../model/userSchema.js";
 
 export const verifyToken = async (req, res, next) => {
-    const token = req.cookies.token;
+    let token = req.headers.authorization?.split(" ")[1] || req.cookies.auth_token;
 
     if (!token) {
         return res.status(401).json({ message: "Authentication required" });
@@ -10,7 +10,7 @@ export const verifyToken = async (req, res, next) => {
 
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        const user = await User.findById(decoded.id).select("-password");
+        const user = await User.findById(decoded.id).select("-password").lean();
 
         if (!user) {
             return res.status(404).json({ message: "User not found" });
@@ -19,6 +19,7 @@ export const verifyToken = async (req, res, next) => {
         req.user = user;
         next();
     } catch (error) {
+        console.error("JWT Error:", error.message);
         res.status(403).json({ message: "Invalid or expired token" });
     }
 };

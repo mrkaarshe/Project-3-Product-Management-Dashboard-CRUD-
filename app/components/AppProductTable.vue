@@ -1,33 +1,34 @@
 <script setup>
 import { 
-  Search, Trash2, Pencil, ChevronLeft, ChevronRight, 
-  Eye,
-  Plus,
-  ImagePlus,
-  Filter
+  Search, ChevronLeft, ChevronRight, Eye, Plus, 
+  ImagePlus, X, Filter, ArrowUpDown, Loader2
 } from 'lucide-vue-next'
 import { useProductStore } from '@/stores/ProductStore.global'
 
 const store = useProductStore()
+
+// State management
 const page = ref(1)
 const search = ref('')
-const selectedFile = ref(null)
-const imagePreview = ref(null)
-const isModalOpen = ref(null)
-const editingId = ref(null)
+const selectedCategory = ref('')
+const sortBy = ref('-createdAt')
+const isModalOpen = ref(false)
 
-const load = () => store.fetchPage(page.value, search.value)
-watch([page, search], load)
-onMounted(load)
 
 const form = ref({ name: '', price: 0, stock: 0, category: '', description: '' })
+const selectedFile = ref(null)
+const imagePreview = ref(null)
 
-const getStockClass = (qty) => {
-  if (qty > 10) return 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400'
-  if (qty > 0) return 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400'
-  return 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400'
+// API Data Loader
+const load = () => {
+  store.fetchPage(page.value, search.value, selectedCategory.value)
 }
 
+// Watchers for reactivity
+watch([page, search, selectedCategory], load)
+onMounted(load)
+
+// Functions
 const onFileChange = (e) => {
   const file = e.target.files[0]
   if (file) {
@@ -36,107 +37,107 @@ const onFileChange = (e) => {
   }
 }
 
-const openAddModal = async () => {
-  form.value = { name: '', price: 0, stock: 0, category: '', description: ''};
-  isModalOpen.value = true;
+const openAddModal = () => {
+  form.value = { name: '', price: 0, stock: 0, category: '', description: '' }
+  imagePreview.value = null
+  selectedFile.value = null
+  isModalOpen.value = true
 }
+
 const handleSave = async () => {
   const fd = new FormData()
   Object.keys(form.value).forEach(key => fd.append(key, form.value[key]))
   if (selectedFile.value) fd.append('image', selectedFile.value)
-
-  const res = await store.addProduct(fd);
-
-  if (res.success) isModalOpen.value = false
+  const res = await store.addProduct(fd)
+isModalOpen.value = false
+    load()
 }
 
-
-
-
+const formatDate = (date) => new Date(date).toLocaleDateString('en-GB')
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div class="flex flex-col md:flex-row items-center justify-end gap-4 p-2">
+  <div class="p-2 space-y-2 bg-white dark:bg-zinc-950 min-h-screen text-zinc-900 dark:text-zinc-50 font-sans">
     
-    <div class="relative group w-full md:w-72 transition-all duration-500 focus-within:md:w-96">
-      <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-        <Search class="h-4 w-4 text-zinc-400 group-focus-within:text-indigo-500 transition-colors duration-300" />
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-100 dark:border-zinc-800 pb-6">
+      <div class="space-y-1">
+        <h1 class="text-2xl font-bold tracking-tight">Inventory Management</h1>
+        <p class="text-zinc-500 text-sm">Control your products, stock levels and categories.</p>
       </div>
-      <input 
-        v-model="search" 
-        type="text" 
-        placeholder="Search products..." 
-        class="w-full h-12 pl-11 pr-4 rounded-2xl bg-white dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 text-sm font-medium outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all duration-300 placeholder:text-zinc-500" 
-      />
-    </div>
-
-    <div class="flex items-center gap-3 w-full md:w-auto">
-      <button class="h-12 w-12 flex items-center justify-center rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all active:scale-95">
-        <Filter class="w-4 h-4 text-zinc-500" />
-      </button>
-
       <button 
         @click="openAddModal" 
-        class="flex-1 md:flex-none h-12 px-6 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/25 transition-all active:scale-[0.98] group"
+        class="h-10 px-4 bg-zinc-900 text-zinc-50 dark:bg-zinc-50 dark:text-zinc-900 rounded-md text-sm font-medium hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-all flex items-center justify-center gap-2"
       >
-        <Plus class="w-4 h-4 group-hover:rotate-90 transition-transform duration-300" />
-        <span>Add Product</span>
+        <Plus class="w-4 h-4" /> Add Product
       </button>
     </div>
 
-  </div>
-     
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3 flex-1 min-w-[300px]">
+        <div class="relative w-full max-w-sm">
+          <Search class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+          <input 
+            v-model="search"
+            placeholder="Search products..." 
+            class="h-10 w-full pl-10 pr-4 rounded-md border border-zinc-200 dark:border-zinc-800 bg-transparent text-sm focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 transition-all outline-none"
+          />
+        </div>
+
+        <select 
+          v-model="selectedCategory"
+          class="h-10 px-3 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm outline-none focus:border-zinc-400"
+        >
+          <option value="">All Categories</option>
+          <option value="Electronics">Electronics</option>
+          <option value="Clothing">Clothing</option>
+          <option value="Food">Food</option>
+        </select>
+      </div>
     </div>
 
-    <div class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950/50 overflow-hidden shadow-sm relative">
-      <div v-if="store.isLoading" class="absolute inset-0 z-10 bg-white/50 dark:bg-zinc-950/50 backdrop-blur-[1px] flex items-center justify-center">
-        <div class="h-8 w-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+    <div class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-sm relative overflow-hidden">
+      <div v-if="store.isLoading" class="absolute inset-0 bg-white/50 dark:bg-zinc-950/50 backdrop-blur-[2px] z-10 flex items-center justify-center">
+        <Loader2 class="w-8 h-8 animate-spin text-zinc-500" />
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full text-sm min-w-max">
-          <thead>
-            <tr class="bg-zinc-50/50 dark:bg-zinc-900/50 text-zinc-500 font-bold uppercase text-[10px] tracking-widest border-b border-zinc-200 dark:border-zinc-800">
-              <th class="h-12 px-6 text-left">Product</th>
-              <th class="h-12 px-6 text-left">Category</th>
-              <th class="h-12 px-6 text-left">Descripton</th>
-              <th class="h-12 px-6 text-left">Price</th>
-              <th class="h-12 px-6 text-left">Stock</th>
-              <th class="h-12 px-6 text-left">Added On</th>
-              <th class="h-12 px-6 text-right">Actions</th>
+        <table class="w-full text-sm">
+          <thead class="bg-zinc-50/50 dark:bg-zinc-900/50 border-b border-zinc-200 dark:border-zinc-800">
+            <tr class="text-zinc-500 font-medium">
+              <th class="h-12 px-4 text-left">Product & Description</th>
+              <th class="h-12 px-4 text-left">Category</th>
+              <th class="h-12 px-4 text-left">Price</th>
+              <th class="h-12 px-4 text-left">Stock</th>
+              <th class="h-12 px-4 text-left">Created</th>
+              <th class="h-12 px-4 text-right">Action</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-zinc-100 dark:divide-zinc-900">
-            <tr v-for="item in store.items" :key="item._id" class="group hover:bg-zinc-50/30 dark:hover:bg-zinc-900/30 transition-colors">
-              <td class="px-6 py-4 flex items-center gap-3">
-                <img :src="item.image" class="h-12 w-12 rounded-xl object-cover border border-zinc-200 dark:border-zinc-800 shadow-sm" />
-                <div class="flex flex-col">
-                  <span class="font-black text-zinc-900 dark:text-zinc-100">{{ item.name }}</span>
-                  <span class="text-[10px] text-zinc-400 font-mono italic">ID: {{ item._id.slice(-6).toUpperCase() }}</span>
+            <tr v-for="item in store.items" :key="item._id" class="hover:bg-zinc-50/30 dark:hover:bg-zinc-900/30 transition-colors">
+              <td class="p-4 flex items-center gap-4 max-w-xs">
+                <img :src="item.image" class="h-10 w-10 rounded border object-cover bg-zinc-50" />
+                <div class="flex flex-col truncate">
+                  <span class="font-semibold text-zinc-900 dark:text-zinc-100">{{ item.name }}</span>
+                  <span class="text-[11px] text-zinc-400 truncate">{{ item.description || 'No description' }}</span>
                 </div>
               </td>
-              <td class="px-6 py-4 uppercase font-bold text-[10px] text-zinc-500">{{ item.category }}</td>
-              <td class="px-6 py-4 uppercase font-bold text-[10px] text-zinc-500">{{ item.description }}</td>
-              <td class="px-6 py-4 font-black text-indigo-600 dark:text-indigo-400">${{ item.price }}</td>
-              <td class="px-6 py-4">
-                <span :class="getStockClass(item.stock)" class="px-3 py-1 rounded-full text-[10px] font-black uppercase">
-                  {{ item.stock }} in stock
-                </span>
+              <td class="p-4 uppercase text-[10px] font-bold tracking-widest text-zinc-500">{{ item.category }}</td>
+              <td class="p-4 font-medium text-zinc-900 dark:text-zinc-100">${{ item.price.toFixed(2) }}</td>
+              <td class="p-4">
+                <div class="flex items-center gap-2">
+                  <div :class="item.stock > 5 ? 'bg-emerald-500' : 'bg-rose-500'" class="h-1.5 w-1.5 rounded-full shadow-sm"></div>
+                  <span class="text-xs font-medium">{{ item.stock }} units</span>
+                </div>
               </td>
-              <td class="px-6 py-4 text-[10px] text-zinc-400 font-mono italic">{{ new Date(item.createdAt).toLocaleDateString() }}</td>
-             <td class="px-6 py-4">
-              <div class="flex items-center justify-end gap-2">
+              <td class="p-4 text-xs text-zinc-400">{{ formatDate(item.createdAt) }}</td>
+              <td class="p-4 text-right">
                 <NuxtLink 
                   :to="`/inventory/${item._id}`" 
-                  class="p-2.5 text-zinc-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 rounded-xl transition"
+                  class="inline-flex items-center gap-2 h-8 px-3 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[11px] font-bold transition-all"
                 >
-                  <Eye class="w-4 h-4" />
+                  <Eye class="w-3.5 h-3.5" /> DETAIL
                 </NuxtLink>
-
-    
-              </div>
-            </td>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -144,77 +145,80 @@ const handleSave = async () => {
     </div>
 
     <div class="flex items-center justify-between px-2">
-      <p class="text-[10px] text-zinc-500 font-black uppercase">Total: {{ store.total }} products</p>
-      <div class="flex gap-2">
-        <button @click="page--" :disabled="page === 1" class="h-9 w-9 flex items-center justify-center rounded-lg border border-zinc-200 dark:border-zinc-800 disabled:opacity-20"><ChevronLeft class="h-4 w-4"/></button>
-        <button @click="page++" :disabled="page * 10 >= store.total" class="h-9 w-9 flex items-center justify-center rounded-lg border border-zinc-200 dark:border-zinc-800 disabled:opacity-20"><ChevronRight class="h-4 w-4"/></button>
+      <span class="text-xs text-zinc-500">Total products: <b>{{ store.total }}</b></span>
+      <div class="flex items-center gap-4">
+        <button @click="page--" :disabled="page === 1" class="h-8 w-8 flex items-center justify-center rounded border border-zinc-200 dark:border-zinc-800 disabled:opacity-20 hover:bg-zinc-50"><ChevronLeft class="w-4 h-4"/></button>
+        <span class="text-[11px] font-black uppercase tracking-widest">Page {{ page }}</span>
+        <button @click="page++" :disabled="page * 10 >= store.total" class="h-8 w-8 flex items-center justify-center rounded border border-zinc-200 dark:border-zinc-800 disabled:opacity-20 hover:bg-zinc-50"><ChevronRight class="w-4 h-4"/></button>
       </div>
     </div>
 
-
-
-  <Transition name="modal">
-      <div v-if="isModalOpen" class="fixed -top-10 inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/40 backdrop-blur-sm">
-        <div class="relative w-full max-w-xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-[32px] p-8 shadow-2xl animate-in zoom-in-95">
-          <div class="flex justify-between items-center mb-6">
-            <h2 class="text-2xl font-black tracking-tight">Add New Product</h2>
-            <button @click="isModalOpen = false" class="p-2 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800"><X class="w-5 h-5"/></button>
+    <Transition name="fade">
+      <div v-if="isModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/40 backdrop-blur-sm">
+        <div class="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 w-full max-w-xl rounded-2xl shadow-2xl p-8 space-y-6 animate-in zoom-in-95 duration-300">
+          <div class="flex justify-between items-center border-b pb-4">
+            <h2 class="text-xl font-bold tracking-tight">Create New Product</h2>
+            <button @click="isModalOpen = false" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-md"><X class="w-5 h-5"/></button>
           </div>
           
-          <form  @submit.prevent="handleSave" class="space-y-5">
-            <div class="flex items-center gap-4 p-4 border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-2xl bg-zinc-50/50 dark:bg-zinc-900/30">
-              <div class="h-16 w-16 rounded-xl bg-white dark:bg-zinc-800 flex items-center justify-center overflow-hidden border border-zinc-200 dark:border-zinc-700">
+          <form @submit.prevent="handleSave" class="space-y-5">
+            <div class="flex items-center gap-6 p-4 border rounded-xl bg-zinc-50/50 dark:bg-zinc-900/50 border-dashed">
+              <div class="h-20 w-20 rounded-lg bg-white dark:bg-zinc-800 flex items-center justify-center overflow-hidden border border-zinc-200">
                 <img v-if="imagePreview" :src="imagePreview" class="h-full w-full object-cover" />
-                <ImagePlus v-else class="w-5 h-5 text-zinc-400" />
+                <ImagePlus v-else class="w-6 h-6 text-zinc-300" />
               </div>
-              <label class="text-[10px] font-black uppercase text-indigo-500 cursor-pointer hover:text-indigo-600 transition">
-                Add Product Image
-                <input type="file" @change="onFileChange" class="hidden" accept="image/*" />
-              </label>
+              <div class="space-y-1">
+                <label class="text-[11px] font-bold uppercase text-zinc-400 block tracking-widest underline cursor-pointer">
+                  Select Product Image
+                  <input type="file" @change="onFileChange" class="hidden" accept="image/*" />
+                </label>
+                <p class="text-[10px] text-zinc-400 italic">Recommended: 800x800px JPG/PNG</p>
+              </div>
             </div>
 
             <div class="grid grid-cols-2 gap-4">
-              <div class="col-span-2 space-y-1.5">
-                <label class="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-1">Name</label>
-                <input v-model="form.name" class="w-full h-12 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-transparent text-sm outline-none focus:border-indigo-500 transition" required />
+              <div class="col-span-2 space-y-1">
+                <label class="text-[11px] font-bold uppercase text-zinc-500 ml-1">Product Name</label>
+                <input v-model="form.name" class="w-full h-11 px-4 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-transparent text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-100" required />
               </div>
-              <div class="space-y-1.5">
-                <label class="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-1">Price ($)</label>
-                <input v-model="form.price" type="number" step="0.01" class="w-full h-12 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-transparent text-sm outline-none focus:border-indigo-500 transition font-mono" required="" />
+              <div class="space-y-1">
+                <label class="text-[11px] font-bold uppercase text-zinc-500 ml-1">Price ($)</label>
+                <input v-model="form.price" type="number" step="0.01" class="w-full h-11 px-4 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-transparent text-sm outline-none" required />
               </div>
-              <div class="space-y-1.5">
-                <label class="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-1">Stock</label>
-                <input v-model="form.stock"  type="number" class="w-full h-12 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-transparent text-sm outline-none focus:border-indigo-500 transition font-mono" required />
+              <div class="space-y-1">
+                <label class="text-[11px] font-bold uppercase text-zinc-500 ml-1">Current Stock</label>
+                <input v-model="form.stock" type="number" class="w-full h-11 px-4 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-transparent text-sm outline-none" required />
+              </div>
+              <div class="col-span-2 space-y-1">
+                <label class="text-[11px] font-bold uppercase text-zinc-500 ml-1">Category</label>
+                <select v-model="form.category" class="w-full h-11 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm outline-none focus:border-zinc-400" required>
+                  <option value="Electronics">Electronics</option>
+                  <option value="Clothing">Clothing</option>
+                  <option value="Food">Food</option>
+                  <option value="Accessories">Accessories</option>
+                </select>
+              </div>
+              <div class="col-span-2 space-y-1">
+                <label class="text-[11px] font-bold uppercase text-zinc-500 ml-1">Description</label>
+                <textarea v-model="form.description" rows="3" class="w-full p-4 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-transparent text-sm outline-none resize-none"></textarea>
               </div>
             </div>
 
-            <div class="space-y-1.5">
-              <label class="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-1">Category</label>
-              <input v-model="form.category" class="w-full h-12 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-transparent text-sm outline-none focus:border-indigo-500 transition" required />
-            </div>
-
-             <div class="space-y-1.5">
-              <label class="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-1">Description</label>
-              <textarea  v-model="form.description" class="w-full max-h-22 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-transparent text-sm outline-none focus:border-indigo-500 transition" required />
-            </div>
-
-
-
-         <div >
-             <button type="submit" class="w-full h-14 bg-indigo-600 text-white rounded-2xl font-black text-sm shadow-xl shadow-indigo-500/20 active:scale-95 transition" :disabled="store.isLoading">
-              {{ store.isLoading ? 'Processing...' : 'Save Product Data' }}
+            <button 
+              type="submit" 
+              class="w-full h-12 bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900 rounded-lg font-bold text-sm shadow-lg hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50"
+              :disabled="store.isLoading"
+            >
+              {{ store.isLoading ? 'Uploading...' : 'Save Product Data' }}
             </button>
-         </div>
           </form>
         </div>
       </div>
     </Transition>
-
-        <Transition name="fade">
-      <div 
-        v-if="isModalOpen" 
-        @click="" 
-        class="fixed inset-0 bg-black/20 backdrop-blur-sm z-40 lg:hidden"
-      ></div>
-    </Transition>
+  </div>
 </template>
+
+<style scoped>
+.fade-enter-active, .fade-leave-active { transition: opacity 0.3s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
+</style>

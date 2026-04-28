@@ -18,9 +18,10 @@ app.use(express.json());
 app.use(cookieParser());
 
 app.use(cors({
-  origin: process.env.CLIENT_URL || "http://localhost:3000",
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE"]
+  origin: "http://localhost:3000", // Meesha Nuxt ka socdo
+  credentials: true,               // Si Cookies-ka loo ogolaado
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  allowedHeaders: ["Content-Type", "Authorization"] // MUHIIM: In Authorization la ogolaado
 }));
 
 app.use('/uploads', express.static('uploads'));

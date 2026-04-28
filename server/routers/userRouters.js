@@ -1,10 +1,14 @@
 import express from "express";
-import { loginUser, registerUser } from "../controllers/userController.js";
+import {  registerUser,loginUser, updateProfile } from "../controllers/userController.js";
 
-const userRouter = express.Router();
+import { protect } from "../middlewares/auth.js";
+import multer from "multer";
 
-userRouter.post('/login', loginUser);
-userRouter.post('/register', registerUser);
+const router = express.Router();
+const upload = multer({ dest: "uploads/" });
 
+router.post("/register", registerUser);
+router.post("/login", loginUser);
+router.put("/user/profile", protect, upload.single("avatar"),updateProfile);
 
-export default userRouter;
+export default router;

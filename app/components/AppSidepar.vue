@@ -6,17 +6,20 @@ import {
 
 import { useUserStore } from '@/stores/userStore'
 const userStore = useUserStore()
-
+const route = useRoute()
 const handleLogout = async () => {
-  await userStore.LogOutt()
+  await userStore.logout()
   navigateTo('/login')
 }
-// Isku xirka gobolka (state) ee Navbar-ka la wadaago
 const isOpen = useState('sidebar_toggle', () => false)
 
 const toggleSidebar = () => {
   isOpen.value = !isOpen.value;
 };
+
+watch(() => route.path, () => {
+  isOpen.value = false;
+});
 </script>
 
 <template>
@@ -63,6 +66,7 @@ const toggleSidebar = () => {
                   <span>Products</span>
                 </div>
                 <ChevronRight v-if="$route.path === '/'" :size="14" />
+                
               </NuxtLink>
             </li>
 

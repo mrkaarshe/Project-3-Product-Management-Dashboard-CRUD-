@@ -4,7 +4,6 @@ export const useLayout = () => {
   const toggleSidebar = () => {
     isSidebarOpen.value = !isSidebarOpen.value
   }
-
   return {
     isSidebarOpen,
     toggleSidebar

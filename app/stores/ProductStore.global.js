@@ -1,128 +1,124 @@
 import { defineStore } from 'pinia'
-import { useToast } from '@/composables/useToast'
-
+import { useToast } from '~/composables/useToast'
 export const useProductStore = defineStore('product', {
   state: () => ({
-    // 1. Page State (Xogta Table-ka)
     items: [],
     total: 0,
     currentPage: 1,
     isLoading: false,
-
-    // 2. Global Inventory Stats (Xogta Dashboard-ka)
-    summary: {
-      totalValuation: 0,
-      totalProducts: 0,
-      outOfStock: 0,
-      avgPrice: 0
+    summary: { 
+      totalValuation: 0, 
+      totalProducts: 0, 
+      outOfStock: 0, 
+      avgPrice: 0 
     }
   }),
 
   actions: {
-    /**
-     * QAYBTA PAGES: Kaliya waxay soo celisaa 10-ka shay ee table-ka
-     */
-    async fetchPage(page = 1, search = '', category = '') {
+    // 1. Base API Fetcher
+    async apiFetch(url, options = {}) {
+      const config = useRuntimeConfig()
+      const token = useCookie('auth_token').value
+
+      return await $fetch(url, {
+        baseURL: config.public.apiBase,
+        headers: {
+          ...(token && { Authorization: `Bearer ${token}` }),
+          ...options.headers
+        },
+        ...options
+      })
+    },
+
+    // 2. Fetch Products Page
+    async fetchPage(page = 1, search = '', category = '', sort = '-createdAt') {
       this.isLoading = true
       this.currentPage = page
       try {
-        const res = await $fetch(`http://localhost:4000/api/products`, {
-          headers: {
-            Authorization: `Bearer ${useCookie('auth_token').value}`
-          },
-          params: { page, search, category, limit: 10 }
+        const res = await this.apiFetch('/products/getPage', {
+          params: { page, search, category, sort, limit: 10 }
         })
         this.items = res.data
         this.total = res.total
       } catch (err) {
-        console.error("Page Fetch Error:", err)
+        const { showToast } = useToast()
+        showToast('Failed to load product data', 'error')
       } finally {
         this.isLoading = false
       }
     },
 
-    async fetchGlobalStats() {
+    // 3. Add Product (Create)
+    async addProduct(formData) {
+      const { showToast } = useToast()
+      this.isLoading = true
       try {
-        const res = await $fetch(`http://localhost:4000/api/products/stats-summary`,{
-          headers:{
-            Authorization: `Bearer ${useCookie('auth_token').value}`
-          }
+        const res = await this.apiFetch('/products/create', {
+          method: 'POST',
+          body: formData
         })
-        this.summary = res
+        
+        showToast('Product successfully added!', 'success')
+        await this.refreshDashboard()
+        return res
       } catch (err) {
-        console.error("Stats Fetch Error:", err)
+        const msg = err.data?.message || 'Error occurred while adding the product'
+        showToast(msg, 'error')
+        throw err
+      } finally {
+        this.isLoading = false
       }
     },
 
-    /**
-     * REFRESH EVERYTHING: Waxaa la wacaa markii CRUD dhaco
-     */
+    // 4. Update Product (Edit)
+    async updateProduct(id, formData) {
+      const { showToast } = useToast()
+      this.isLoading = true
+      try {
+        const res = await this.apiFetch(`/products/update/${id}`, {
+          method: 'PUT',
+          body: formData
+        })
+        showToast('Product updated successfully!', 'success')
+        await this.refreshDashboard()
+        return res
+      } catch (err) {
+        showToast('Failed to update product', 'error')
+        throw err
+      } finally {
+        this.isLoading = false
+      }
+    },
+
+    // 5. Delete Product
+    async deleteProduct(id) {
+      const { showToast } = useToast()
+      try {
+        await this.apiFetch(`/products/delete/${id}`, {
+          method: 'DELETE'
+        })
+        showToast('Product has been deleted!', 'success')
+        await this.refreshDashboard()
+      } catch (err) {
+        showToast('Could not delete the product', 'error')
+      }
+    },
+
+    // 6. Global Stats Summary
+    async fetchGlobalStats() {
+      try {
+        this.summary = await this.apiFetch('/products/stats-summary')
+      } catch (err) {
+        console.error("Stats fetch failed")
+      }
+    },
+
+    // 7. Refresh All Data
     async refreshDashboard() {
       await Promise.all([
         this.fetchPage(this.currentPage),
         this.fetchGlobalStats()
       ])
-    },
-
-    // --- CREATE ---
-    async addProduct(formData) {
-      const { showToast } = useToast()
-      try {
-        await $fetch('http://localhost:4000/api/products', { 
-          method: 'POST', 
-          body: formData,
-          headers: {
-            Authorization: `Bearer ${useCookie('auth_token').value}`
-          }
-        })
-        await this.refreshDashboard()
-        showToast('Product added successfully!', 'success')
-        return { success: true }
-      } catch (err) {
-        showToast('Failed to add product.', 'error')
-        return { success: false }
-      }
-    },
-
-    // --- UPDATE (Kii dhimnaa) ---
-    async updateProduct(id, formData) {
-      const { showToast } = useToast()
-      try {
-        await $fetch(`http://localhost:4000/api/products/${id}`, { 
-          method: 'PUT', 
-          body: formData,
-          headers: {
-            Authorization: `Bearer ${useCookie('auth_token').value}`
-          }
-        })
-        // Markaad wax update gareyso, waxaa dhici karta inuu Price ama Stock isbeddelo
-        // Sidaa darteed, refreshDashboard ayaa u fiican si Stats-ku u noqoto mid dhab ah
-        await this.refreshDashboard()
-        showToast('Product updated successfully!', 'success')
-        return { success: true }
-      } catch (err) {
-        showToast('Failed to update product.', 'error')
-        return { success: false }
-      }
-    },
-
-    // --- DELETE ---
-    async deleteProduct(id) {
-      const { showToast } = useToast()
-      try {
-        await $fetch(`http://localhost:4000/api/products/${id}`, { 
-          method: 'DELETE',
-          headers: {
-            Authorization: `Bearer ${useCookie('auth_token').value}`
-          }
-        })
-        await this.refreshDashboard()
-        showToast('Product deleted successfully.', 'success')
-        return { success: true }
-      } catch (err) {
-        showToast('Delete failed.', 'error')
-        return { success: false }
-      }
     }
   }
 })

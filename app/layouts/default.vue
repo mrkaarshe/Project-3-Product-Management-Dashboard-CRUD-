@@ -8,8 +8,8 @@
       <div class="flex-1 flex flex-col min-w-0 transition-all duration-300 lg:ml-64">
         
 
-        <main class="p-4 mt-[5rem] bg-white dark:bg-zinc-950 rounded-2xl m-3 flex-1 shadow-md">
-          <div class="container  mx-auto">
+        <main class="p-3 mt-[5rem] bg-white dark:bg-zinc-950 rounded-2xl m-3 flex-1 shadow-md">
+          <div class="container  mx-aut">
             <slot />
           </div>
         </main>

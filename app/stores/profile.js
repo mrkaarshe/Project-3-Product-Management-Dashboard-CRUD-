@@ -1,68 +1,44 @@
-import { defineStore } from 'pinia';
+import { defineStore } from 'pinia'
 
 export const useProfileStore = defineStore('profile', {
   state: () => ({
-    user: {
-      name: '',
-      email: '',
-      role: ''
-    },
-    loading: false
+    user: useCookie('profile').value || null,
+    isLoading: false
   }),
 
   actions: {
-    loadProfile() {
-      const profile = useCookie('profile').value
-      if (profile) {
-        // Hubi in xogta cookie-ga ku jirta ay la mid tahay qaabka state-kaaga
-        this.user = {
-          name: profile.name || '',
-          email: profile.email || '',
-          role: profile.role || ''
-        }
-      }
-    },
+    async updateProfile(formData) {
+      this.isLoading = true
+      const config = useRuntimeConfig()
+      const token = useCookie('auth_token').value
+      const profileCookie = useCookie('profile', { maxAge: 60 * 60 * 24 * 7 }) // 7 days
 
-    async updateProfile(profileData) {
-      const { success, error: toastError } = useToast();
-      this.loading = true
-      
       try {
-        const token = useCookie('auth_token').value
-        
-        const res = await $fetch('http://localhost:4000/api/auth/updateProfile', {
+        const res = await $fetch('auth/user/profile', {
           method: 'PUT',
-          headers: {
-            Authorization: `Bearer ${token}`
-          },
-          body: profileData
+          baseURL: config.public.apiBase,
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData
         })
+
+        if (res) {
+          this.user = res
         
-        // Halkan xogta cusub ee ka timid API-ga ayaan ku shubaynaa state-ka iyo cookie-ga
-        this.user = res
-        const profileCookie = useCookie('profile', { 
-          maxAge: 60 * 60 * 24 * 7,
-          path: '/' // Muhiim: si cookie-ga looga helo page walba
-        })
-        profileCookie.value = res
-        
-        success("Profile updated successfully!")
+          profileCookie.value = res
+          
+          useToast().showToast("Profile updated!", "success")
+        }
       } catch (err) {
-        toastError(err.data?.message || "Failed to update profile")
+        useToast().showToast("Update failed", "error")
       } finally {
-        this.loading = false
+        this.isLoading = false
       }
     },
 
-    clearProfile() {
-      this.user = { name: '', email: '', role: '' }
-      
-      const profileCookie = useCookie('profile')
-      const tokenCookie = useCookie('auth_token')
-      
-      profileCookie.value = null
-      tokenCookie.value = null
-      
+    logout() {
+      useCookie('auth_token').value = null
+      useCookie('profile').value = null
+      this.user = null
       navigateTo('/login')
     }
   }
