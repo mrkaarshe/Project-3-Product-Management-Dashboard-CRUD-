@@ -24,28 +24,34 @@ export const getPageProducts =  async (req, res) => {
 }
 
 
+
 export const stats = async (req, res) => {
     try {
-        const stats = await Product.aggregate([
-            {
-                $group: {
-                    _id: null,
-                    totalValuation: { $sum: { $multiply: ["$price", "$stock"] } },
-                    totalProducts: { $sum: 1 },
-                    avgPrice: { $avg: "$price" },
-                    outOfStock: { $sum: { $cond: [{ $lte: ["$stock", 0] }, 1, 0] } }
-                }
-            }
-        ]);
+       
+        const products = await Product.find({}).select('price stock');
+        let totalValuation = 0;
+        let outOfStockItems = 0;
+        const totalProducts = products.length;
 
-        const result = stats[0] || { totalValuation: 0, totalProducts: 0, avgPrice: 0, outOfStock: 0 };
-        res.json(result);
+        products.forEach(item => {
+            totalValuation += (item.price * item.stock);
+            if (item.stock <= 0) {
+                outOfStockItems++;
+            }
+        });
+
+        const averagePrice = totalProducts > 0 ? (totalValuation / totalProducts) : 0;
+        res.json({
+            totalValuation,
+            totalProducts,
+            averagePrice,
+            outOfStockItems
+        });
+
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: "Server error", error: error.message });
     }
 };
-
-
 
 export const getallproducts = async(req,res)=>{
     try {

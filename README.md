@@ -97,5 +97,5 @@ Password-yada waxaa lagu kaydiyaa nidaamka Bcrypt hashing.
 
 Authentication-ka waxaa loo maamulaa si Cookie-based ah iyadoo la isticmaalayo httpOnly cookies si looga hortago weerarada XSS.
 
-Cidda dhistay: Osman Kaarshe
-Sannadka: 2026
+Cidda dhistay:https://engkaarshe.vercel.app/
+created at: 28/Apr/026

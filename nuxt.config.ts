@@ -1,18 +1,28 @@
-// https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  compatibilityDate: '2025-07-15',
+  compatibilityDate: '2024-11-01',
+  
   devtools: { enabled: true },
-  modules:['@nuxtjs/tailwindcss','@nuxtjs/color-mode','@pinia/nuxt'],
+
+  modules: [
+    '@nuxtjs/tailwindcss',
+    '@nuxtjs/color-mode',
+    '@pinia/nuxt'
+  ],
+
   colorMode: {
     classSuffix: ''
   },
-  nitro: {
-    devProxy: {
-      '/api': {
-        target: 'http://localhost:4000/api',
-        changeOrigin: true,
-      },
-    },
-  },
 
+  runtimeConfig: {
+    public: {
+      apiBase: 'http://localhost:4000/api'
+    }
+  },
+  nitro: {
+    routeRules: {
+      '/api/**': { 
+        proxy: 'http://localhost:4000/api/**' 
+      }
+    }
+  }
 })
